@@ -96,7 +96,7 @@ mDNS 监听仅在已绑定的局域网接口（Wi-Fi 与物理以太网）上绑
 - 若内核不支持新接口或系统拒绝该挂载方式，辅助线程调用 `unshare(CLONE_NEWNS)`，仅将覆盖挂载点的现有数据挂载设为非递归 `MS_PRIVATE`，再用传统 `mount`。会话持有辅助线程的命名空间 FD，服务进程保留原命名空间。隔离失败时终止会话。端点注册、认证失败或设备忙不会触发重新挂载。ConfigFS 的 USB 函数和物理枚举仍然可观察。
 - 仅开机模式在系统调试服务接管、授权失效或 `sys.boot_completed=1` 时让出。启动早期读取原生属性与进程，不依赖网络或设置服务。早期优先使用空闲的备用 Gadget，没有备用时可使用现有空配置。主配置开始接管后让出控制器，尝试加入待绑定配置或已枚举的复合设备。控制器交接会断开原 Shell，仍有一段不可用的窗口。
 - 永久模式在开机救援结束后继续观察系统 USB，原生 adbd 优先。在已枚举的连接上加入临时 ADB 函数时需要重新枚举。未认证时不循环打断同一次连接。退出时复查链接归属，独立 guard 监视控制进程的 IPC，异常关闭时尝试回滚。
-- USB 使用 stock ADB AUTH，数据没有 TLS 加密。只信任已有的 TCP 配对密钥，vsock 的宿主授权不延伸到 USB。解析和签名验证在受限的 `altdb_net` 进程内完成。服务以 shell 权限运行，支持 shell、PTY、exec 和 SYNC。KernelSU 对 shell 的 su 授权仍然生效。
+- USB 使用 stock ADB AUTH，数据没有 TLS 加密。只信任已有的 TCP 配对密钥，vsock 的宿主授权不延伸到 USB。解析和签名验证在受限的 `altdb_net` 进程内完成。服务以 shell 权限运行，支持 shell、PTY、exec、SYNC 和 adb forward 到设备本机的 TCP 端口。USB 管理进程只接受 1–65535 的目标端口，服务子进程降权后连接 127.0.0.1，不开放 Unix socket 转发和 reverse 监听。KernelSU 对 shell 的 su 授权仍然生效。
 
 ## 代码导航
 

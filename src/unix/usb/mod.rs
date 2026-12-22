@@ -100,6 +100,23 @@ fn authorize(path: &Path, peer: Option<&str>) -> Result<(Vec<Host>, bool)> {
     Ok((hosts, config.private_pts))
 }
 
+fn validate_service(name: &str) -> Result<()> {
+    if name == "sync:" {
+        return Ok(());
+    }
+    // adb forward opens a destination on device loopback. Never bind a listener.
+    if let Some(port) = name.strip_prefix("tcp:") {
+        ensure!(port.bytes().all(|b| b.is_ascii_digit()), "invalid TCP port");
+        return super::transport::validate_endpoint(name, false);
+    }
+    ensure!(
+        name.starts_with("shell:") || name.starts_with("shell,") || name.starts_with("exec:"),
+        "USB service unavailable"
+    );
+    services::ShellArgs::parse(name)?;
+    Ok(())
+}
+
 struct Supervisor {
     policy: Policy,
     worker: Child,
@@ -159,15 +176,7 @@ impl Supervisor {
                     self.children.len() < MAX_STREAMS + 16,
                     "service limit reached"
                 );
-                if name != "sync:" {
-                    ensure!(
-                        name.starts_with("shell:")
-                            || name.starts_with("shell,")
-                            || name.starts_with("exec:"),
-                        "USB service unavailable"
-                    );
-                    services::ShellArgs::parse(&name)?;
-                }
+                validate_service(&name)?;
                 self.check()?;
                 let (child, data) = daemon::launch_service(ServiceStart {
                     name,
@@ -321,6 +330,34 @@ mod tests {
     use base64::{Engine, engine::general_purpose::STANDARD};
     use std::fs;
     use std::os::unix::fs::{PermissionsExt, symlink};
+
+    #[test]
+    fn usb_forward_only_accepts_loopback_tcp_ports() {
+        for name in [
+            "tcp:1",
+            "tcp:12969",
+            "tcp:65535",
+            "shell:id",
+            "exec:id",
+            "sync:",
+        ] {
+            validate_service(name).unwrap();
+        }
+        for name in [
+            "tcp:",
+            "tcp:0",
+            "tcp:65536",
+            "tcp:+1",
+            "tcp:80:example.org",
+            "tcp:12969;tcp:80",
+            "localabstract:test",
+            "localfilesystem:/tmp/socket",
+            "root:",
+            "reverse:forward:tcp:0;tcp:80",
+        ] {
+            assert!(validate_service(name).is_err(), "{name}");
+        }
+    }
 
     #[test]
     fn worker_disconnect_is_not_a_truncated_request() {

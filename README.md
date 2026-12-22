@@ -64,7 +64,7 @@ All options are configured from the module WebUI:
 
 ## USB rescue
 
-Pair the computer over TCP once, then select **USB** in Settings. The paired key works offline with the stock adb client. USB uses ADB AUTH with no transport encryption. Use a trusted cable and host. Shell, PTY, exec and file sync run as the Android shell user. USB does not expose new pairing, adb root or port forwarding.
+Pair the computer over TCP once, then select **USB** in Settings. The paired key works offline with the stock adb client. USB uses ADB AUTH with no transport encryption. Use a trusted cable and host. Shell, PTY, exec and file sync run as the Android shell user. After authentication, `adb forward tcp:0 tcp:12969` opens a host port to the device's IPv4 loopback port 12969. USB accepts TCP destinations on ports 1–65535 only. New pairing, adb root, Unix socket forwarding and reverse listeners remain unavailable over USB.
 
 USB requires a device-mode controller, an existing ConfigFS gadget with a configuration, and FunctionFS support. The controller discovers the layout at runtime, including single-gadget setups and configurations without MTP. It never creates or deletes a gadget. Firmware support varies. Adding an interface or handing control back to Android can briefly interrupt other USB functions. Open a new shell after enumeration. Use **Diagnostics** to check USB events. The connection count covers the network backend.
 
