@@ -76,7 +76,7 @@ All options are configured from the module WebUI:
 3. Connect a USB data cable. For **Boot only**, connect the cable before rebooting. For **Always**, you can also connect after startup.
 4. Run `adb devices -l` and select the USB serial, then run `adb -s <USB_SERIAL> shell`. You can also use `adb -s <USB_SERIAL> push` and `pull` for file transfers.
 
-The paired key works offline. USB uses ADB AUTH without transport encryption. Use a trusted cable and host. Shell, PTY, exec and file sync run as the Android shell user. USB also supports `adb forward` to `localabstract:` sockets for Chrome and WebView DevTools. New pairing, `adb root`, other forward targets and reverse forwarding remain unavailable over USB.
+The paired key works offline. USB uses ADB AUTH without transport encryption. Use a trusted cable and host. Shell, PTY, exec and file sync run as the Android shell user. USB also supports `adb forward` to `localabstract:` sockets for Chrome and WebView DevTools. For IPv4 loopback ports 1–65535, use a command such as `adb forward tcp:0 tcp:12969`. New pairing, `adb root`, other forward targets and reverse forwarding remain unavailable over USB.
 
 **Boot only** ends when `sys.boot_completed` becomes `1`. Early access depends on when the device exposes its USB controller and gadget. System `adbd` takes priority in both modes.
 
